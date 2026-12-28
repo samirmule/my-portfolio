@@ -1,100 +1,236 @@
 
-   
+document.addEventListener("DOMContentLoaded", () => {
 
-
- document.addEventListener("DOMContentLoaded", function () {
-
-   AOS.init({
-    duration: 1200,   
-    once: false     
-    
-  });
-
-    const form = document.getElementById("contactform");
-    const alertBox = document.getElementById("formAlert");
-    const submitButton = form.querySelector("button");
-
-    form.addEventListener("submit", async function (e) {
-        e.preventDefault();
-
-        const name = document.getElementById("name").value.trim();
-        const email = document.getElementById("email").value.trim();
-        const message = document.getElementById("message").value.trim();
-
-        if (!name || !email || !message) {
-            alertBox.textContent = "Please fill out all fields!";
-            alertBox.className = "text-red-600 mt-4 font-semibold";
-            return;
-        }
-
-        submitButton.disabled = true;
-        submitButton.textContent = "Sending...";
-
-        try {
-            let res;
-
-            if (window.location.hostname === "localhost") {
-                // 🖥️ Localhost → use Spring Boot backend
-                res = await fetch("http://localhost:8080/api/sendMessage", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ name, email, message })
-                });
-            } else {
-                // 🌍 Live site → use Formspree
-                const formData = new FormData(form);
-                res = await fetch("https://formspree.io/f/xqayqwyd", {
-                    method: "POST",
-                    body: formData,
-                    headers: { "Accept": "application/json" }
-                });
-            }
-
-            if (!res.ok) throw new Error("Failed to send message");
-
-            alertBox.textContent = "Message sent successfully!";
-            alertBox.className = "text-green-600 mt-4 font-semibold";
-            form.reset();
-        } catch (err) {
-            console.error(err);
-            alertBox.textContent = "Something went wrong! Please try again.";
-            alertBox.className = "text-red-600 mt-4 font-semibold";
-        } finally {
-            submitButton.disabled = false;
-            submitButton.textContent = "Send Message";
-        }
+  // ==========================================
+  // 1. Scroll animations (AOS)
+  // ==========================================
+  if (window.AOS) {
+    AOS.init({
+      duration: 650,
+      once: true,
+      offset: 60,
+      disable: window.matchMedia("(prefers-reduced-motion: reduce)").matches
     });
-});
+  }
 
 
- 
-
-    // ===== MODAL LOGIC =====
-    const details = {
-        frontend: "Built responsive websites using HTML, CSS, Tailwind, and JS. Implemented modern designs and interactive UI.",
-        backend: "Created REST APIs and handled server-side logic in Java & Spring Boot. Integrated with database and external services.",
-        database: "Designed and managed MySQL databases. Optimized queries and ensured data integrity for applications.",
-        ssc: "Completed SSC with 90.20%, from G.B.M.M. High School, Hinganghat, Wardha, Maharashtra.",
-        diploma: "Completed Diploma in Computer Engineering with Distinction (79.26%) from Goverment polytechnic,Arvi. Arvi, Wardha, Maharashtra. Learned programming & Collaboration.",
-        btech: "Currently in 3rd year of B.Tech IT From Kavikulguru Institute of Technology and Science, Ramtek, Nagpur, Maharashtra. Focused on software development, web & mobile applications."
-    };
-
-    window.openModal = function(key) {
-        document.getElementById('modal-title').textContent = key.charAt(0).toUpperCase() + key.slice(1);
-        document.getElementById('modal-content').textContent = details[key];
-        document.getElementById('modal').classList.remove('hidden');
-        document.getElementById('modal').classList.add('flex');
-    };
-
-    window.closeModal = function() {
-        document.getElementById('modal').classList.add('hidden');
-        document.getElementById('modal').classList.remove('flex');
-    };
-
-
-const btn = document.getElementById("menu-btn");
+  // ==========================================
+  // 2. Mobile navigation
+  // ==========================================
+  const menuButton = document.getElementById("menu-btn");
   const menu = document.getElementById("menu");
 
-  btn.addEventListener("click", () => {
-    menu.classList.toggle("hidden");
-  });
+  if (menuButton && menu) {
+    menuButton.addEventListener("click", () => {
+      const isOpen = menu.classList.toggle("open");
+
+      menuButton.setAttribute("aria-expanded", String(isOpen));
+      menuButton.setAttribute(
+        "aria-label",
+        isOpen ? "Close navigation menu" : "Open navigation menu"
+      );
+    });
+
+    menu.querySelectorAll("a").forEach(link => {
+      link.addEventListener("click", () => {
+        menu.classList.remove("open");
+        menuButton.setAttribute("aria-expanded", "false");
+        menuButton.setAttribute("aria-label", "Open navigation menu");
+      });
+    });
+
+    document.addEventListener("click", event => {
+      if (!menu.contains(event.target) && !menuButton.contains(event.target)) {
+        menu.classList.remove("open");
+        menuButton.setAttribute("aria-expanded", "false");
+        menuButton.setAttribute("aria-label", "Open navigation menu");
+      }
+    });
+  }
+
+
+  // ==========================================
+  // 3. Current year
+  // ==========================================
+  const year = document.getElementById("year");
+
+  if (year) {
+    year.textContent = new Date().getFullYear();
+  }
+
+
+  // ==========================================
+  // 4. Back-to-top button
+  // ==========================================
+  const backToTop = document.getElementById("back-to-top");
+
+  if (backToTop) {
+    window.addEventListener("scroll", () => {
+      backToTop.classList.toggle("visible", window.scrollY > 500);
+    }, { passive: true });
+
+    backToTop.addEventListener("click", () => {
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
+    });
+  }
+
+
+  // ==========================================
+  // 5. Active navigation section
+  // ==========================================
+  const navAnchors = [
+    ...document.querySelectorAll('.nav-links a[href^="#"]')
+  ];
+
+  const sections = navAnchors
+    .map(anchor => document.querySelector(anchor.getAttribute("href")))
+    .filter(Boolean);
+
+  if ("IntersectionObserver" in window && sections.length) {
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          navAnchors.forEach(anchor => {
+            anchor.classList.toggle(
+              "active",
+              anchor.getAttribute("href") === `#${entry.target.id}`
+            );
+          });
+        }
+      });
+    }, {
+      rootMargin: "-25% 0px -65% 0px"
+    });
+
+    sections.forEach(section => observer.observe(section));
+  }
+
+
+  // ==========================================
+  // 6. Contact form
+  // Formspree + Local Spring Boot + MySQL
+  // ==========================================
+  const contactForm = document.getElementById("contactform");
+  const formAlert = document.getElementById("formAlert");
+  const submitButton = document.getElementById("submit-btn");
+
+  if (contactForm && formAlert) {
+
+    contactForm.addEventListener("submit", async event => {
+
+      event.preventDefault();
+
+      formAlert.textContent = "";
+      formAlert.className = "form-alert";
+
+      if (!contactForm.reportValidity()) return;
+
+      const originalButtonText = submitButton
+        ? submitButton.innerHTML
+        : "";
+
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = "Sending...";
+      }
+
+      const formData = new FormData(contactForm);
+
+      const contact = {
+        name: formData.get("name"),
+        email: formData.get("email"),
+        message: formData.get("message")
+      };
+
+      // Detect local development environment
+      const isLocal = [
+        "localhost",
+        "127.0.0.1"
+      ].includes(window.location.hostname);
+
+      try {
+
+        // Always submit to Formspree
+        const formspreeRequest = fetch(contactForm.action, {
+          method: "POST",
+          body: formData,
+          headers: {
+            "Accept": "application/json"
+          }
+        });
+
+        // Submit to Spring Boot only locally
+        const requests = [formspreeRequest];
+
+        if (isLocal) {
+          requests.push(
+            fetch("http://localhost:8080/api/sendMessage", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify(contact)
+            })
+          );
+        }
+
+        // Execute both requests independently
+        const results = await Promise.allSettled(requests);
+
+        const formspreeSuccess =
+          results[0].status === "fulfilled" &&
+          results[0].value.ok;
+
+        const mysqlSuccess = isLocal &&
+          results[1].status === "fulfilled" &&
+          results[1].value.ok;
+
+        // Formspree is required in both environments
+        if (!formspreeSuccess) {
+          throw new Error(
+            "Formspree delivery failed. Please try again."
+          );
+        }
+
+        // Local environment result
+        if (isLocal && !mysqlSuccess) {
+
+          formAlert.textContent =
+            "Message sent through Formspree, but local MySQL saving failed.";
+
+          formAlert.classList.add("error");
+
+        } else {
+
+          formAlert.textContent = isLocal
+            ? "Message sent successfully!"
+            : "Thanks! Your message has been sent successfully.";
+
+          formAlert.classList.add("success");
+        }
+
+        contactForm.reset();
+
+      } catch (error) {
+
+        console.error("Contact form error:", error);
+
+        formAlert.textContent =
+          `${error.message} You can also email me directly at samirmule02@gmail.com.`;
+
+        formAlert.classList.add("error");
+
+      } finally {
+
+        if (submitButton) {
+          submitButton.disabled = false;
+          submitButton.innerHTML = originalButtonText;
+        }
+      }
+    });
+  }
+
+});
